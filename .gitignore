@@ -2,6 +2,7 @@
 user.json
 node_modules/
 .vscode/
+.commandcode/
 
 # Logs & Debugging
 logs/

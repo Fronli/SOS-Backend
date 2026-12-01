@@ -1,6 +1,7 @@
 import express, { Request, Response } from "express";
 import 'dotenv/config';
 import mainRouter from './index';
+import { errorHandler, notFound } from './middlewares/error.middleware';
 
 // Init App
 const app = express();
@@ -10,7 +11,7 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Use the main router
+// Mount API di /api/v1 agar sama dengan api-endpoints.md
 app.use('/api/v1', mainRouter);
 
 // Basic API Test
@@ -24,6 +25,9 @@ app.get("/health", (req: Request, res: Response)=>{
 app.get("/", (req: Request, res: Response) => {
     res.send("Masuk bro!");
 });
+
+app.use(notFound);
+app.use(errorHandler);
 
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);

@@ -1,29 +1,27 @@
 import { Router } from 'express';
-import { authenticateToken, requireVerified } from '../middlewares/authMiddleware';
-import {
-    createRequest,
-    listRequests_,
-    getRequest,
-    updateRequest,
-    deleteRequest,
-} from '../controllers/request.controller';
+import { authenticateToken, requireVerified } from '../middlewares/auth.middleware';
+import { cancel, create, detail, list, update } from '../controllers/request.controller';
+import { create as createReply, list as listReplies } from '../controllers/reply.controller';
 
 const router = Router();
 
-// GET /api/v1/requests — list all requests (JWT + verified)
-router.get('/', authenticateToken, requireVerified, listRequests_);
+// Explore request: hanya OPEN dan tidak hidden.
+router.get('/', authenticateToken, requireVerified, list);
 
-// POST /api/v1/requests — create request (JWT + verified)
-router.post('/', authenticateToken, requireVerified, createRequest);
+// Buat request.
+router.post('/', authenticateToken, requireVerified, create);
 
-// GET /api/v1/requests/:id — get request detail (JWT + verified)
-router.get('/:id', authenticateToken, requireVerified, getRequest);
+// Detail request.
+router.get('/:id', authenticateToken, requireVerified, detail);
 
-// PATCH /api/v1/requests/:id — update own request (JWT + verified)
-router.patch('/:id', authenticateToken, requireVerified, updateRequest);
+// Edit request milik sendiri; budget terkunci bila sudah ada agreement.
+router.patch('/:id', authenticateToken, requireVerified, update);
 
-// DELETE /api/v1/requests/:id — soft-delete own request (JWT + verified)
-router.delete('/:id', authenticateToken, requireVerified, deleteRequest);
+// Batalkan request tanpa assignment aktif.
+router.post('/:id/cancel', authenticateToken, requireVerified, cancel);
+
+// Reply pada request: daftar dan kirim (bukan pemilik).
+router.get('/:id/replies', authenticateToken, requireVerified, listReplies);
+router.post('/:id/replies', authenticateToken, requireVerified, createReply);
 
 export default router;
-
