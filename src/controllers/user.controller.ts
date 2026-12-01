@@ -6,6 +6,7 @@ import {
     replaceMySkills,
     updateMyProfile,
 } from '../services/user.service';
+import { listHelperReviews } from '../services/assignment.service';
 import { failure, sendResult } from '../utils/response';
 
 function parseId(value: string | string[] | undefined): number | null {
@@ -94,6 +95,13 @@ export const publicUser = async (req: Request, res: Response) => {
     if (!id) return sendResult(res, failure(400, 'ID pengguna tidak valid.'));
 
     return sendResult(res, await getPublicProfile(id));
+};
+
+export const userReviews = async (req: Request, res: Response) => {
+    const id = parseId(req.params.id);
+    if (!id) return sendResult(res, failure(400, 'ID pengguna tidak valid.'));
+
+    return sendResult(res, await listHelperReviews(id, req.query as Record<string, unknown>));
 };
 
 export const putInterests = async (req: Request, res: Response) => {

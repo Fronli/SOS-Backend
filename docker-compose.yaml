@@ -1,5 +1,5 @@
 services:
-  # ─── PostgreSQL ───────────────────────────────────────────────────────────────
+  # ─── PostgreSQL ─────────────────────────────────────────────────────────────
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -7,8 +7,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-fronli}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fronli}
       POSTGRES_DB: ${POSTGRES_DB:-mobile_api}
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+    # Port database tidak diekspos ke host agar tidak bentrok dengan
+    # PostgreSQL lokal. Pakai `docker compose exec postgres psql` bila perlu.
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -18,16 +18,15 @@ services:
       retries: 10
       start_period: 10s
 
-  # ─── Drizzle Migration (otomatis jalan saat: docker compose up -d --build) ──────
+  # ─── Migrasi Drizzle (sekali pakai, jalan otomatis saat up) ─────────────────
   migrate:
     build:
       context: .
       dockerfile: Dockerfile
       target: migrations
-    env_file:
-      - .env
     environment:
       NODE_ENV: production
+      # Hostname database adalah nama service, bukan localhost.
       DATABASE_URL: postgresql://${POSTGRES_USER:-fronli}:${POSTGRES_PASSWORD:-fronli}@postgres:5432/${POSTGRES_DB:-mobile_api}
     depends_on:
       postgres:
@@ -35,20 +34,28 @@ services:
     restart: "no"
     init: true
 
-  # ─── API ──────────────────────────────────────────────────────────────────────
+  # ─── API ────────────────────────────────────────────────────────────────────
   api:
     build:
       context: .
       dockerfile: Dockerfile
       target: production
-    env_file:
-      - .env
     environment:
       NODE_ENV: production
-      PORT: ${PORT:-3000}
+      # Aplikasi selalu mendengarkan 3000 di dalam container; PORT hanya
+      # mengatur port yang dipublikasikan ke host.
+      PORT: 3000
       DATABASE_URL: postgresql://${POSTGRES_USER:-fronli}:${POSTGRES_PASSWORD:-fronli}@postgres:5432/${POSTGRES_DB:-mobile_api}
+      JWT_SECRET: ${JWT_SECRET:-ganti-dengan-secret-acak-yang-panjang}
+      # Nilai berikut diambil dari .env bila ada; aman bila kosong.
+      # Tanpa RESEND_API_KEY, registrasi membalas 503 karena OTP gagal dikirim.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
+      # Tanpa MIDTRANS_KEY, POST /me/topups membalas 503.
+      MIDTRANS_KEY: ${MIDTRANS_KEY:-}
+      MIDTRANS_ENVIRONMENT: ${MIDTRANS_ENVIRONMENT:-sandbox}
     ports:
-      - "${PORT:-3000}:${PORT:-3000}"
+      - "${PORT:-3000}:3000"
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -59,11 +66,11 @@ services:
         - CMD
         - node
         - -e
-        - "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/health').then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))"
+        - "fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
       interval: 30s
       timeout: 3s
+      start_period: 10s
       retries: 3
-      start_period: 15s
 
 volumes:
   postgres_data:

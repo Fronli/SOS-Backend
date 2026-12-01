@@ -1,10 +1,12 @@
 import { Response } from 'express';
 
 export type PaginationMeta = {
-    page: number;
-    limit: number;
-    total: number;
-    total_pages: number;
+    page?: number;
+    limit?: number;
+    total?: number;
+    total_pages?: number;
+    // Riwayat chat memakai cursor, bukan nomor halaman.
+    next_before?: number | null;
 };
 
 export type ServiceResult<T> = {
